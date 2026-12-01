@@ -1,18 +1,20 @@
 
 import { useState } from 'react';
-import { Pencil } from 'lucide-react';
+import { Pencil, Trash2 } from 'lucide-react';
 import type { Demande } from '../types/demande';
 
 interface DemandeTableProps {
   demandes: Demande[];
   onUpdateStatut: (id: number, statut: Demande['statut']) => Promise<void>;
   onEdit: (demande: Demande) => void;
+  onDelete: (id: number) => Promise<void>;
 }
 
 export default function DemandeTable({
   demandes,
   onUpdateStatut,
   onEdit,
+  onDelete,
 }: DemandeTableProps) {
   const [filtreStatut, setFiltreStatut] = useState('Toutes');
 
@@ -31,6 +33,21 @@ export default function DemandeTable({
     (demande) =>
       filtreStatut === 'Toutes' || demande.statut === filtreStatut
   );
+
+  const handleDelete = async (demande: Demande) => {
+    const confirmation = window.confirm(
+      `Voulez-vous vraiment supprimer la demande de ${demande.nom} ?`
+    );
+
+    if (!confirmation) return;
+
+    try {
+      await onDelete(demande.id);
+    } catch (error) {
+      console.error('Erreur lors de la suppression :', error);
+      alert('Impossible de supprimer cette demande.');
+    }
+  };
 
   return (
     <div
@@ -94,10 +111,7 @@ export default function DemandeTable({
           <tbody className="divide-y divide-slate-100">
             {demandesFiltrees.length === 0 ? (
               <tr>
-                <td
-                  colSpan={6}
-                  className="text-center py-10 text-slate-500"
-                >
+                <td colSpan={6} className="text-center py-10 text-slate-500">
                   Aucune demande ne correspond à ce filtre.
                 </td>
               </tr>
@@ -142,16 +156,27 @@ export default function DemandeTable({
                     </select>
                   </td>
 
-                  {/* Bouton Modifier */}
+                  {/* Actions */}
                   <td className="px-6 py-4">
-                    <button
-                      type="button"
-                      onClick={() => onEdit(demande)}
-                      className="inline-flex items-center gap-2 text-indigo-600 hover:text-indigo-800 font-semibold text-sm transition-colors"
-                    >
-                      <Pencil size={16} />
-                      Modifier
-                    </button>
+                    <div className="flex items-center gap-3">
+                      <button
+                        type="button"
+                        onClick={() => onEdit(demande)}
+                        className="inline-flex items-center gap-2 text-indigo-600 hover:text-indigo-800 font-semibold text-sm transition-colors"
+                      >
+                        <Pencil size={16} />
+                        Modifier
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => handleDelete(demande)}
+                        className="inline-flex items-center gap-2 text-red-600 hover:text-red-800 font-semibold text-sm transition-colors"
+                      >
+                        <Trash2 size={16} />
+                        Supprimer
+                      </button>
+                    </div>
                   </td>
                 </tr>
               ))

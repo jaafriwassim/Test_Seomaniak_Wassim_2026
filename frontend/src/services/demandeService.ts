@@ -1,7 +1,8 @@
+
 import axios from 'axios';
 import type { Demande, NouvelleDemande } from '../types/demande';
 
-const API_URL = 'http://127.0.0.1:8000/api/demandes';
+const API_URL = `${import.meta.env.VITE_API_URL}/demandes`;
 
 export const getDemandes = async (): Promise<Demande[]> => {
   const response = await axios.get<Demande[]>(API_URL);
@@ -28,4 +29,8 @@ export const editDemande = async (
 ): Promise<Demande> => {
   const response = await axios.put(`${API_URL}/${id}`, donnees);
   return response.data.demande;
+};
+
+export const deleteDemande = async (id: number): Promise<void> => {
+  await axios.delete(`${API_URL}/${id}`);
 };

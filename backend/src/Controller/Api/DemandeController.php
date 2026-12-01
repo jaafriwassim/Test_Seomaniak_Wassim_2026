@@ -71,7 +71,7 @@ final class DemandeController extends AbstractController
         $demande->setStatut('En attente');
         $demande->setCreatedAt(new \DateTimeImmutable());
 
-        // Enregistrer dans MySQL
+        // Enregistrer dans la base de données
         $entityManager->persist($demande);
         $entityManager->flush();
 
@@ -86,7 +86,8 @@ final class DemandeController extends AbstractController
             ],
         ], 201);
     }
-        // Modifier le statut d'une demande
+
+    // Modifier le statut d'une demande
     #[Route(
         '/api/demandes/{id}/statut',
         name: 'app_api_demandes_update_status',
@@ -98,7 +99,6 @@ final class DemandeController extends AbstractController
         Request $request,
         EntityManagerInterface $entityManager
     ): JsonResponse {
-        // Rechercher la demande par son ID
         $demande = $entityManager->find(Demande::class, $id);
 
         if (!$demande) {
@@ -107,7 +107,6 @@ final class DemandeController extends AbstractController
             ], 404);
         }
 
-        // Récupérer le JSON envoyé
         $data = json_decode($request->getContent(), true);
 
         if (!is_array($data) || !isset($data['statut']) || !is_string($data['statut'])) {
@@ -127,7 +126,6 @@ final class DemandeController extends AbstractController
             ], 400);
         }
 
-        // Mettre à jour le statut
         $demande->setStatut($statut);
         $entityManager->flush();
 
@@ -154,7 +152,6 @@ final class DemandeController extends AbstractController
         Request $request,
         EntityManagerInterface $entityManager
     ): JsonResponse {
-        // Rechercher la demande
         $demande = $entityManager->find(Demande::class, $id);
 
         if (!$demande) {
@@ -163,7 +160,6 @@ final class DemandeController extends AbstractController
             ], 404);
         }
 
-        // Récupérer les données envoyées
         $data = json_decode($request->getContent(), true);
 
         if (!is_array($data)) {
@@ -172,7 +168,6 @@ final class DemandeController extends AbstractController
             ], 400);
         }
 
-        // Vérifier les champs
         $nom = trim($data['nom'] ?? '');
         $besoin = trim($data['besoin'] ?? '');
 
@@ -188,7 +183,6 @@ final class DemandeController extends AbstractController
             ], 400);
         }
 
-        // Mettre à jour les informations
         $demande->setNom($nom);
         $demande->setBesoin($besoin);
 
@@ -203,6 +197,33 @@ final class DemandeController extends AbstractController
                 'statut' => $demande->getStatut(),
                 'createdAt' => $demande->getCreatedAt()?->format('Y-m-d H:i:s'),
             ],
+        ]);
+    }
+
+    // Supprimer une demande
+    #[Route(
+        '/api/demandes/{id}',
+        name: 'app_api_demandes_delete',
+        requirements: ['id' => '\d+'],
+        methods: ['DELETE']
+    )]
+    public function delete(
+        int $id,
+        EntityManagerInterface $entityManager
+    ): JsonResponse {
+        $demande = $entityManager->find(Demande::class, $id);
+
+        if (!$demande) {
+            return $this->json([
+                'message' => 'Demande introuvable.',
+            ], 404);
+        }
+
+        $entityManager->remove($demande);
+        $entityManager->flush();
+
+        return $this->json([
+            'message' => 'Demande supprimée avec succès.',
         ]);
     }
 }

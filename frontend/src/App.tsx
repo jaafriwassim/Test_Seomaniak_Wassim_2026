@@ -19,6 +19,7 @@ import {
   createDemande,
   updateStatut,
   editDemande,
+  deleteDemande,
 } from './services/demandeService';
 
 import type { Demande, NouvelleDemande } from './types/demande';
@@ -30,13 +31,16 @@ function App() {
   const [demandeEnEdition, setDemandeEnEdition] = useState<Demande | null>(null);
   const [saving, setSaving] = useState(false);
 
+  // Charger les demandes depuis l'API
   const chargerDemandes = async () => {
     try {
       setError('');
       const data = await getDemandes();
       setDemandes(data);
     } catch {
-      setError('Impossible de récupérer les demandes. Vérifiez que Symfony est démarré.');
+      setError(
+        'Impossible de récupérer les demandes. Vérifiez que Symfony est démarré.'
+      );
     } finally {
       setLoading(false);
     }
@@ -46,6 +50,7 @@ function App() {
     chargerDemandes();
   }, []);
 
+  // Ajouter une demande
   const handleCreate = async (nouvelleDemande: NouvelleDemande) => {
     try {
       setError('');
@@ -57,6 +62,7 @@ function App() {
     }
   };
 
+  // Modifier le statut d'une demande
   const handleUpdateStatut = async (
     id: number,
     statut: Demande['statut']
@@ -76,6 +82,7 @@ function App() {
     }
   };
 
+  // Modifier une demande
   const handleEdit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
 
@@ -109,10 +116,33 @@ function App() {
     }
   };
 
+  // Supprimer une demande
+  const handleDelete = async (id: number) => {
+    try {
+      setError('');
+
+      await deleteDemande(id);
+
+      setDemandes((previous) =>
+        previous.filter((demande) => demande.id !== id)
+      );
+    } catch {
+      setError('Impossible de supprimer la demande. Réessayez.');
+      await chargerDemandes();
+    }
+  };
+
+  // Calcul des statistiques
   const total = demandes.length;
-  const enAttente = demandes.filter((d) => d.statut === 'En attente').length;
-  const enCours = demandes.filter((d) => d.statut === 'En cours').length;
-  const terminees = demandes.filter((d) => d.statut === 'Terminée').length;
+  const enAttente = demandes.filter(
+    (d) => d.statut === 'En attente'
+  ).length;
+  const enCours = demandes.filter(
+    (d) => d.statut === 'En cours'
+  ).length;
+  const terminees = demandes.filter(
+    (d) => d.statut === 'Terminée'
+  ).length;
 
   return (
     <div className="min-h-screen bg-slate-100 flex flex-col">
@@ -135,15 +165,41 @@ function App() {
             </div>
           )}
 
+          {/* Statistiques */}
           <section className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5">
-            <StatsCard title="Total des demandes" value={total} icon={ClipboardList} color="bg-indigo-100 text-indigo-600" />
-            <StatsCard title="En attente" value={enAttente} icon={Clock} color="bg-amber-100 text-amber-600" />
-            <StatsCard title="En cours" value={enCours} icon={LoaderCircle} color="bg-blue-100 text-blue-600" />
-            <StatsCard title="Terminées" value={terminees} icon={CheckCircle} color="bg-emerald-100 text-emerald-600" />
+            <StatsCard
+              title="Total des demandes"
+              value={total}
+              icon={ClipboardList}
+              color="bg-indigo-100 text-indigo-600"
+            />
+
+            <StatsCard
+              title="En attente"
+              value={enAttente}
+              icon={Clock}
+              color="bg-amber-100 text-amber-600"
+            />
+
+            <StatsCard
+              title="En cours"
+              value={enCours}
+              icon={LoaderCircle}
+              color="bg-blue-100 text-blue-600"
+            />
+
+            <StatsCard
+              title="Terminées"
+              value={terminees}
+              icon={CheckCircle}
+              color="bg-emerald-100 text-emerald-600"
+            />
           </section>
 
+          {/* Formulaire d'ajout */}
           <DemandeForm onSubmit={handleCreate} />
 
+          {/* Tableau des demandes */}
           <section>
             {loading ? (
               <div className="bg-white rounded-2xl p-10 text-center text-slate-500">
@@ -153,13 +209,17 @@ function App() {
               <DemandeTable
                 demandes={demandes}
                 onUpdateStatut={handleUpdateStatut}
-                onEdit={(demande) => setDemandeEnEdition({ ...demande })}
+                onEdit={(demande) =>
+                  setDemandeEnEdition({ ...demande })
+                }
+                onDelete={handleDelete}
               />
             )}
           </section>
         </div>
       </main>
 
+      {/* Fenêtre de modification */}
       {demandeEnEdition && (
         <div className="fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
           <div className="bg-white w-full max-w-lg rounded-2xl shadow-xl">
@@ -188,6 +248,7 @@ function App() {
                 <label className="block text-sm font-semibold text-slate-700 mb-2">
                   Nom du client
                 </label>
+
                 <input
                   type="text"
                   required
@@ -207,6 +268,7 @@ function App() {
                 <label className="block text-sm font-semibold text-slate-700 mb-2">
                   Besoin
                 </label>
+
                 <textarea
                   required
                   rows={4}
@@ -246,10 +308,10 @@ function App() {
 
       {/* Footer */}
       <footer className="border-t border-slate-200 bg-white px-6 py-5 text-center">
-  <p className="text-sm text-slate-500">
-    Test_Seomaniak_Wassim_2026
-  </p>
-</footer>
+        <p className="text-sm text-slate-500">
+          Test_Seomaniak_Wassim_2026
+        </p>
+      </footer>
     </div>
   );
 }

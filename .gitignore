@@ -19,3 +19,9 @@
 .idea/
 .DS_Store
 Thumbs.db
+
+# Fichiers d'environnement
+/backend/.env*
+!/backend/.env.example
+/frontend/.env*
+!/frontend/.env.example
